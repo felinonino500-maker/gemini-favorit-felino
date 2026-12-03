@@ -1,0 +1,5 @@
+# TODO
+
+- [x] **Dashboard data Neon** — Aplikasi menampilkan daftar tabel yang tersedia dalam proyek Neon `odoo-db`; pengguna dapat memilih tabel dan melihat barisnya; data dimuat secara hanya-baca dan dibatasi jumlahnya; bila database belum memiliki tabel, dashboard menjelaskan keadaan kosong tanpa gagal. *Terverifikasi: `/api/tables` mengembalikan 30 tabel dan endpoint halaman/manifest merespons HTTP 200.*
+- [x] **Bot tanya-jawab Gemini** — Pengguna dapat mengajukan pertanyaan berdasarkan tabel/baris yang dipilih; jawaban Gemini ditampilkan pada dashboard; permintaan Gemini berasal dari backend agar API key tidak terpapar ke browser. *Backend dan UI tersambung; secret Gemini tersedia. Panggilan nyata Gemini belum dicoba karena tidak ada tabel yang dipilih untuk mengirim sampel data.*
+- [x] **Konfigurasi dan keamanan** — Koneksi Neon dan kunci Gemini berasal dari secret environment server; operasi aplikasi tidak mengubah data Neon; endpoint health tersedia; konfigurasi contoh tidak mengandung nilai rahasia. *Kompilasi `go build`, `go vet`, health endpoint, manifest route, dan daftar tabel berhasil.*

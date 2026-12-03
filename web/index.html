@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f6f2">
+  <meta name="description" content="Jelajahi data Neon dan tanyakan insight dengan Gemini.">
+  <title>Gemini × Neon — Data Studio</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="Gemini Neon Dashboard beranda"><span class="brand-mark"><i></i><i></i><i></i></span><span>data<span class="brand-light">studio</span></span></a>
+      <div class="workspace"><span class="workspace-dot"></span><div><small>WORKSPACE</small><strong>Neon / odoo-db</strong></div><span class="chevron">⌄</span></div>
+      <p class="nav-label">RUANG KERJA</p>
+      <nav><a class="nav-item active" href="#data"><span class="nav-icon">▦</span>Penjelajah data</a><a class="nav-item" href="#ask"><span class="nav-icon">✳</span>Tanya Gemini</a></nav>
+      <div class="sidebar-spacer"></div>
+      <div class="connection-card"><span class="status-led" id="statusLed"></span><div><strong id="connectionText">Menghubungkan…</strong><small>PostgreSQL · Neon</small></div></div>
+      <div class="sidebar-foot">Dibuat untuk eksplorasi data<br><span>Hanya-baca · data tetap aman</span></div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar"><div class="breadcrumbs">Data Studio <span>/</span> <strong>Penjelajah</strong></div><div class="topbar-right"><span class="mode-pill"><span></span> Mode hanya-baca</span><button class="avatar" aria-label="Pengguna">N</button></div></header>
+      <section class="page-heading"><div><p class="eyebrow">RUANG KERJA DATA <span>•</span> CABANG MAIN</p><h1>Selamat datang di <em>data Anda.</em></h1><p class="subheading">Jelajahi tabel Neon dan temukan insight bersama Gemini.</p></div><button class="button button-primary" id="refreshBtn"><span>↻</span> Muat ulang</button></section>
+      <section class="stats-row" aria-label="Ringkasan database"><article class="stat-card"><div class="stat-top"><span>TABEL TERSEDIA</span><span class="stat-glyph">▤</span></div><strong id="tableCount">—</strong><small>pada proyek odoo-db</small></article><article class="stat-card"><div class="stat-top"><span>BARIS DIMUAT</span><span class="stat-glyph">⌗</span></div><strong id="rowCount">—</strong><small>untuk tabel terpilih</small></article><article class="stat-card stat-accent"><div class="stat-top"><span>ASISTEN AI</span><span class="stat-glyph">✳</span></div><strong>Gemini</strong><small>siap membantu memahami data</small></article></section>
+      <section class="content-grid" id="data">
+        <article class="panel table-panel"><div class="panel-heading"><div><p class="eyebrow">NEON POSTGRESQL</p><h2>Penjelajah tabel</h2></div><span class="panel-tag" id="schemaTag">PUBLIC SCHEMA</span></div><div class="toolbar"><label class="select-wrap"><span>TABLE</span><select id="tableSelect" aria-label="Pilih tabel"><option value="">Memuat tabel…</option></select></label><label class="select-wrap limit-select"><span>BARIS</span><select id="limitSelect" aria-label="Jumlah baris"><option>25</option><option selected>50</option><option>100</option></select></label><button class="button button-outline" id="loadBtn">Muat tabel</button></div><div id="tableState" class="state-message" role="status">Menghubungkan ke Neon…</div><div class="table-scroll" id="tableWrap" hidden><table id="dataTable"><thead></thead><tbody></tbody></table></div><div class="table-footer"><span id="tableMeta">Pilih tabel untuk melihat baris</span><span>Hasil dibatasi · SELECT saja</span></div></article>
+        <article class="panel assistant-panel" id="ask"><div class="assistant-head"><div class="assistant-icon">✳</div><div><p class="eyebrow">GEMINI ASSISTANT</p><h2>Tanyakan datamu</h2></div><span class="online-indicator">● ONLINE</span></div><p class="assistant-intro">Pilih sebuah tabel, lalu tanyakan sesuatu. Gemini akan menjawab berdasarkan contoh data yang dimuat.</p><div class="suggestions"><button class="suggestion" data-question="Apa saja kolom yang paling penting di tabel ini?">Apa kolom terpenting?</button><button class="suggestion" data-question="Ringkas pola utama yang terlihat pada data ini.">Ringkas pola data</button><button class="suggestion" data-question="Apakah ada nilai kosong atau anomali yang terlihat?">Cari nilai kosong</button></div><label class="question-label" for="questionInput">PERTANYAAN</label><textarea id="questionInput" rows="4" maxlength="2000" placeholder="Contoh: ringkas data ini dan jelaskan pola yang terlihat…"></textarea><div class="composer-footer"><span id="selectedContext">Pilih tabel untuk memulai</span><button class="button button-dark" id="askBtn" disabled>Tanyakan <span>↗</span></button></div><div id="answerBox" class="answer-box" hidden><div class="answer-label"><span>✳</span> JAWABAN GEMINI</div><div id="answerText"></div></div><p class="privacy-note"><span>⌑</span> Pertanyaan dan contoh baris dikirim ke Gemini untuk dianalisis.</p></article>
+      </section>
+      <footer class="page-footer"><span>Gemini Neon Dashboard <span class="footer-sep">·</span> Data Anda tetap di Neon</span><span><i></i> <span id="footerStatus">Memeriksa koneksi</span></span></footer>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
