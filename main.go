@@ -65,6 +65,7 @@ func main() {
 	})
 	mux.HandleFunc("GET /api/tables", a.tables)
 	mux.HandleFunc("GET /api/table", a.tableRows)
+	mux.HandleFunc("GET /api/gemini/models", a.geminiModels)
 	mux.HandleFunc("POST /api/ask", a.ask)
 	mux.Handle("/", http.FileServer(http.Dir("web")))
 
@@ -183,6 +184,78 @@ func (a *app) tableRows(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, tableResponse{Columns: cols, Rows: data, Count: len(data)})
+}
+
+type geminiModel struct {
+	ID    string `json:"id"`
+	Label string `json:"label"`
+}
+
+func (a *app) geminiModels(w http.ResponseWriter, r *http.Request) {
+	key := strings.TrimSpace(os.Getenv("GEMINI_API_KEY"))
+	if key == "" {
+		writeError(w, http.StatusServiceUnavailable, "Kunci Gemini belum dikonfigurasi pada server.")
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 12*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://generativelanguage.googleapis.com/v1beta/models", nil)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "Pemeriksaan koneksi Gemini tidak dapat dimulai.")
+		return
+	}
+	req.Header.Set("x-goog-api-key", key)
+	resp, err := a.httpClient.Do(req)
+	if err != nil {
+		log.Printf("Gemini model-list request failed: %v", err)
+		writeError(w, http.StatusBadGateway, "Gemini tidak dapat dihubungi. Coba lagi.")
+		return
+	}
+	defer resp.Body.Close()
+	data, err := io.ReadAll(io.LimitReader(resp.Body, 2*1024*1024))
+	if err != nil {
+		writeError(w, http.StatusBadGateway, "Respons pemeriksaan Gemini tidak terbaca.")
+		return
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		log.Printf("Gemini model-list returned HTTP %d", resp.StatusCode)
+		writeError(w, http.StatusBadGateway, "Gemini menolak pemeriksaan. Periksa API key dan akses Gemini API.")
+		return
+	}
+	var result struct {
+		Models []struct {
+			Name                       string   `json:"name"`
+			DisplayName                string   `json:"displayName"`
+			SupportedGenerationMethods []string `json:"supportedGenerationMethods"`
+		} `json:"models"`
+	}
+	if err := json.Unmarshal(data, &result); err != nil {
+		writeError(w, http.StatusBadGateway, "Daftar model dari Gemini tidak valid.")
+		return
+	}
+	models := make([]geminiModel, 0, len(result.Models))
+	for _, model := range result.Models {
+		canGenerate := false
+		for _, method := range model.SupportedGenerationMethods {
+			if method == "generateContent" {
+				canGenerate = true
+				break
+			}
+		}
+		id := strings.TrimPrefix(model.Name, "models/")
+		if canGenerate && validModelName.MatchString(id) {
+			label := model.DisplayName
+			if label == "" {
+				label = id
+			}
+			models = append(models, geminiModel{ID: id, Label: label})
+		}
+	}
+	if len(models) == 0 {
+		writeError(w, http.StatusBadGateway, "Tidak ada model generateContent yang tersedia untuk key ini.")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"connected": true, "models": models})
 }
 
 type askRequest struct {

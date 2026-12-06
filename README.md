@@ -4,7 +4,7 @@ Dashboard Go berbahasa Indonesia untuk membaca skema dan baris tabel dari Postgr
 
 ## Pengaturan Gemini
 
-Di panel **Pengaturan Gemini**, masukkan API key untuk menyimpannya di `localStorage` browser ini, lalu pilih model. Tombol **↻ Model** mengambil daftar model yang mendukung `generateContent` dari Gemini dengan key yang tersimpan. Pilihan model juga disimpan di `localStorage`. Penyimpanan browser tidak terenkripsi; siapa pun atau ekstensi yang mengakses profil browser dapat membaca key tersebut. Saat key lokal tersedia, browser memanggil Google Gemini secara langsung. Pertanyaan dan hingga 25 baris contoh data yang dipilih dikirim ke Google. Jika key lokal tidak disimpan, backend dapat memakai `GEMINI_API_KEY` yang telah dikonfigurasi pada server.
+Di panel **Pengaturan Gemini**, masukkan API key untuk menyimpannya di `localStorage` browser ini, lalu pilih model. Tombol **Cek koneksi** memverifikasi akses Gemini sekaligus memuat daftar model yang mendukung `generateContent`; **↻ Model** dapat dipakai untuk memuat ulang daftar tersebut. Pemeriksaan hanya meminta daftar model, bukan membuat teks. Jika key lokal tersedia, browser memeriksa Gemini langsung memakai key tersebut. Jika tidak, backend memeriksa menggunakan `GEMINI_API_KEY` server tanpa mengekspos key itu ke browser. Pilihan model disimpan di `localStorage`. Penyimpanan browser tidak terenkripsi; siapa pun atau ekstensi yang mengakses profil browser dapat membaca key tersebut. Saat bertanya, hingga 25 baris contoh data yang dipilih dikirim ke Google.
 
 ## Menjalankan lokal
 
@@ -15,7 +15,7 @@ go run .
 
 Buka `http://localhost:3000`. Backend memerlukan `NEON_DATABASE_URL` untuk database. Opsional: `GEMINI_API_KEY` (fallback server), `GEMINI_MODEL` (default `gemini-2.5-flash`) dan `PORT` (default `3000`). Jangan commit file `.env`; `.env.example` hanya berisi nama variabel tanpa nilai.
 
-Endpoint health: `/healthz`. API: `/api/tables`, `/api/table?schema=public&table=nama_tabel&limit=50`, dan `POST /api/ask` dengan JSON `{"schema":"public","table":"nama_tabel","question":"Ringkas data ini","model":"gemini-2.5-flash"}`.
+Endpoint health: `/healthz`. API: `/api/tables`, `/api/table?schema=public&table=nama_tabel&limit=50`, `GET /api/gemini/models` untuk cek koneksi/memuat model dengan key server, dan `POST /api/ask` dengan JSON `{"schema":"public","table":"nama_tabel","question":"Ringkas data ini","model":"gemini-2.5-flash"}`.
 
 ## Privasi dan keamanan
 

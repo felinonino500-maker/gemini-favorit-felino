@@ -1,6 +1,7 @@
 # TODO
 
 - [x] **Dashboard data Neon** — Menampilkan tabel Neon `odoo-db`; pengguna memilih tabel dan melihat baris secara hanya-baca dengan batas hasil. Endpoint health dan daftar tabel diuji; jumlah tabel dibiarkan dinamis sesuai skema.
-- [x] **Pengaturan Gemini per browser** — Pengguna dapat memasukkan dan menghapus key client-side; key disimpan di localStorage browser; model dapat dipilih, disimpan, dan daftar model yang mendukung `generateContent` dimuat dari Gemini.
+- [x] **Pengaturan Gemini per browser** — Pengguna dapat memasukkan dan menghapus key client-side; key disimpan di localStorage browser; model dapat dipilih dan disimpan; daftar model yang mendukung `generateContent` dimuat dari key aktif.
+- [x] **Status dan pemeriksaan koneksi Gemini** — Status menampilkan belum diuji, sedang memeriksa, terhubung, atau tidak terhubung. Tombol cek koneksi meminta daftar model tanpa membuat teks; memakai key browser bila tersedia, atau key server tanpa mengekspos nilainya bila tidak ada key lokal. Model yang tersedia dapat dipilih; perubahan pilihan tersimpan di localStorage.
 - [x] **Tanya data dengan Gemini** — Jika key lokal ada, browser memanggil Google langsung dengan model yang dipilih; jika tidak, backend memakai secret server sebagai fallback. Sampel dibatasi hingga 25 baris terpilih.
 - [x] **Keamanan dan konfigurasi** — Database read-only; API situs privat dilindungi gateway; key tidak diletakkan di source; localStorage dijelaskan sebagai tidak terenkripsi. Go test/vet, validasi dependensi, sintaks JavaScript, health, dan validasi nama model lulus. Panggilan Gemini end-to-end dari browser belum dicoba karena key client hanya tersedia di browser pengguna.

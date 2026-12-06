@@ -95,6 +95,12 @@ function formatValue(value) { if (value === null || value === undefined) return 
 function escapeHTML(value) { return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function currentModel() { return $('modelSelect').value || getLocal(MODEL_STORAGE) || fallbackModels[0].id; }
 function setKeyStatus(text, isSaved = false) { $('keyStatus').textContent = text; $('keyStatus').classList.toggle('saved', isSaved); }
+function setGeminiStatus(state, label, hint = label) {
+  const badge = $('geminiConnectionStatus');
+  badge.dataset.state = state;
+  badge.textContent = `● ${label}`;
+  $('geminiCheckHint').textContent = hint;
+}
 function addModelOption(id, label) {
   if (!$('modelSelect').querySelector(`option[value="${CSS.escape(id)}"]`)) {
     const option = document.createElement('option'); option.value = id; option.textContent = label; $('modelSelect').append(option);
@@ -106,32 +112,49 @@ function initSettings() {
   if (!$('modelSelect').value) { addModelOption(savedModel, `${savedModel} (tersimpan)`); $('modelSelect').value = savedModel; }
   setKeyStatus(getLocal(KEY_STORAGE) ? 'Kunci tersimpan di browser ini' : 'Kunci lokal belum disimpan', Boolean(getLocal(KEY_STORAGE)));
 }
-async function loadGeminiModels() {
+async function requestGeminiModels() {
   const key = getLocal(KEY_STORAGE);
-  if (!key) { showToast('Simpan API key lokal terlebih dahulu untuk memuat daftar model.'); return; }
-  const button = $('refreshModelsBtn');
-  button.disabled = true;
-  button.textContent = '…';
-  try {
+  let rawModels;
+  if (key) {
     const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models', { headers: { 'x-goog-api-key': key } });
     const payload = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error('Google tidak dapat memuat daftar model. Periksa API key dan akses Gemini API.');
-    const models = (payload.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => ({ id: String(m.name || '').replace(/^models\//, ''), label: `${m.displayName || m.name} · ${String(m.name || '').replace(/^models\//, '')}` })).filter(m => /^[A-Za-z0-9._-]{1,100}$/.test(m.id));
+    if (!response.ok) throw new Error(payload.error?.message || 'Gemini menolak API key. Periksa key dan akses Gemini API.');
+    rawModels = (payload.models || []).filter(model => (model.supportedGenerationMethods || []).includes('generateContent')).map(model => ({ id: String(model.name || '').replace(/^models\//, ''), label: model.displayName || String(model.name || '').replace(/^models\//, '') }));
+  } else {
+    const payload = await api('/api/gemini/models');
+    rawModels = payload.models || [];
+  }
+  return rawModels.map(model => ({ id: String(model.id || '').replace(/^models\//, ''), label: model.label || model.id })).filter(model => /^[A-Za-z0-9._-]{1,100}$/.test(model.id));
+}
+async function loadGeminiModels(showMessages = true) {
+  const checkButton = $('checkGeminiBtn');
+  const modelButton = $('refreshModelsBtn');
+  checkButton.disabled = true;
+  modelButton.disabled = true;
+  checkButton.textContent = 'Memeriksa…';
+  modelButton.textContent = '…';
+  setGeminiStatus('checking', 'MEMERIKSA', 'Menghubungi Gemini dan memuat model yang tersedia…');
+  try {
+    const models = await requestGeminiModels();
     if (!models.length) throw new Error('Tidak ada model generateContent yang tersedia untuk key ini.');
     const selected = currentModel();
     $('modelSelect').innerHTML = '';
-    models.sort((a, b) => a.label.localeCompare(b.label)).forEach(model => addModelOption(model.id, model.label));
+    models.sort((a, b) => a.label.localeCompare(b.label)).forEach(model => addModelOption(model.id, `${model.label} · ${model.id}`));
     if (!models.some(model => model.id === selected)) addModelOption(selected, `${selected} (tersimpan)`);
     $('modelSelect').value = selected;
     try { localStorage.setItem(MODEL_STORAGE, selected); } catch { /* Browser storage may be disabled. */ }
-    $('modelSourceNote').textContent = `${models.length} model Gemini tersedia untuk key ini.`;
-    showToast(`${models.length} model Gemini berhasil dimuat.`);
+    $('modelSourceNote').textContent = `${models.length} model yang mendukung generateContent tersedia.`;
+    setGeminiStatus('connected', 'TERHUBUNG', `Koneksi berhasil · ${models.length} model tersedia`);
+    if (showMessages) showToast(`Gemini terhubung. ${models.length} model tersedia.`);
   } catch (error) {
-    $('modelSourceNote').textContent = 'Daftar model otomatis gagal dimuat; pilihan model bawaan tetap tersedia.';
-    showToast(error.message);
+    $('modelSourceNote').textContent = 'Gagal memuat model; pilihan tersimpan tetap dipertahankan.';
+    setGeminiStatus('error', 'TIDAK TERHUBUNG', error.message || 'Pemeriksaan koneksi gagal.');
+    if (showMessages) showToast(error.message || 'Gemini belum dapat dihubungi.');
   } finally {
-    button.disabled = false;
-    button.innerHTML = '↻ Model';
+    checkButton.disabled = false;
+    modelButton.disabled = false;
+    checkButton.textContent = 'Cek koneksi';
+    modelButton.innerHTML = '↻ Model';
   }
 }
 async function callGeminiDirect(key, model, prompt) {
@@ -168,8 +191,10 @@ async function askGemini() {
       answer = result.answer;
     }
     $('answerText').textContent = answer;
+    setGeminiStatus('connected', 'TERHUBUNG', `Permintaan berhasil menggunakan ${model}.`);
   } catch (error) {
     $('answerText').textContent = error.message || 'Gemini belum dapat menjawab. Periksa kunci dan model yang dipilih.';
+    setGeminiStatus('error', 'TIDAK TERHUBUNG', error.message || 'Permintaan Gemini gagal.');
   } finally {
     $('askBtn').disabled = false;
     $('askBtn').innerHTML = 'Tanyakan <span>↗</span>';
@@ -185,12 +210,14 @@ document.querySelectorAll('.suggestion').forEach(button => button.addEventListen
 $('saveKeyBtn').addEventListener('click', async () => {
   const key = $('geminiKeyInput').value.trim();
   if (!key) { showToast('Masukkan API key Gemini terlebih dahulu.'); return; }
-  try { localStorage.setItem(KEY_STORAGE, key); $('geminiKeyInput').value = ''; setKeyStatus('Kunci tersimpan di browser ini', true); showToast('API key disimpan di localStorage browser ini.'); await loadGeminiModels(); }
+  try { localStorage.setItem(KEY_STORAGE, key); $('geminiKeyInput').value = ''; setKeyStatus('Kunci tersimpan di browser ini', true); showToast('API key disimpan di localStorage browser ini.'); await loadGeminiModels(false); }
   catch { showToast('Browser tidak mengizinkan penyimpanan lokal.'); }
 });
-$('clearKeyBtn').addEventListener('click', () => { try { localStorage.removeItem(KEY_STORAGE); $('geminiKeyInput').value = ''; setKeyStatus('Kunci lokal dihapus', false); showToast('Kunci lokal sudah dihapus dari browser ini.'); } catch { showToast('Kunci lokal tidak dapat dihapus.'); } });
+$('clearKeyBtn').addEventListener('click', async () => { try { localStorage.removeItem(KEY_STORAGE); $('geminiKeyInput').value = ''; setKeyStatus('Kunci lokal dihapus', false); showToast('Kunci lokal sudah dihapus dari browser ini.'); await loadGeminiModels(false); } catch { showToast('Kunci lokal tidak dapat dihapus.'); } });
 $('toggleKeyBtn').addEventListener('click', () => { const input = $('geminiKeyInput'); const visible = input.type === 'password'; input.type = visible ? 'text' : 'password'; $('toggleKeyBtn').textContent = visible ? 'Sembunyi' : 'Lihat'; });
 $('modelSelect').addEventListener('change', () => { const model = $('modelSelect').value; try { localStorage.setItem(MODEL_STORAGE, model); $('modelSourceNote').textContent = 'Pilihan model disimpan di browser ini.'; } catch { showToast('Browser tidak mengizinkan penyimpanan pilihan model.'); } });
-$('refreshModelsBtn').addEventListener('click', loadGeminiModels);
+$('refreshModelsBtn').addEventListener('click', () => loadGeminiModels(true));
+$('checkGeminiBtn').addEventListener('click', () => loadGeminiModels(true));
 initSettings();
 loadTables();
+loadGeminiModels(false);
