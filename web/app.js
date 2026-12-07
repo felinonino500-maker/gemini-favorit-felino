@@ -221,6 +221,7 @@ $('checkGeminiBtn').addEventListener('click', () => loadGeminiModels(true));
 initSettings();
 loadTables();
 loadGeminiModels(false);
+fetch('/api/visit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', keepalive: true }).catch(() => {});
 
 const appShell = document.querySelector('.app-shell');
 const menuToggle = $('menuToggle');

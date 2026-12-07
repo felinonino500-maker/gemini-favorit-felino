@@ -8,6 +8,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
 	"regexp"
 	"strconv"
@@ -67,11 +68,73 @@ func main() {
 	mux.HandleFunc("GET /api/table", a.tableRows)
 	mux.HandleFunc("GET /api/gemini/models", a.geminiModels)
 	mux.HandleFunc("POST /api/ask", a.ask)
+	mux.HandleFunc("POST /api/visit", a.recordVisit)
 	mux.Handle("/", http.FileServer(http.Dir("web")))
 
 	srv := &http.Server{Addr: addr, Handler: securityHeaders(mux), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 60 * time.Second, IdleTimeout: 60 * time.Second}
 	log.Printf("Gemini Neon Dashboard listening on %s", addr)
 	log.Fatal(srv.ListenAndServe())
+}
+
+func (a *app) recordVisit(w http.ResponseWriter, r *http.Request) {
+	webhook := strings.TrimSpace(os.Getenv("DISCORD_VISIT_WEBHOOK"))
+	if webhook == "" {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	u, err := url.Parse(webhook)
+	if err != nil || u.Scheme != "https" || !strings.EqualFold(u.Host, "discord.com") || u.User != nil || u.RawQuery != "" || u.Fragment != "" || !validDiscordWebhookPath(u.Path) {
+		log.Print("Discord visit webhook configuration is invalid; notification was not sent")
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	payload := struct {
+		Content string `json:"content"`
+	}{Content: "page_view | time_utc=" + time.Now().UTC().Format(time.RFC3339) + " | path=/"}
+	body, err := json.Marshal(payload)
+	if err != nil {
+		log.Print("Discord visit notification could not be encoded")
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, webhook, bytes.NewReader(body))
+	if err != nil {
+		log.Print("Discord visit notification request could not be created")
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header["User-Agent"] = []string{""}
+	client := a.httpClient
+	if client == nil {
+		client = &http.Client{}
+	}
+	safeClient := *client
+	safeClient.Timeout = 8 * time.Second
+	safeClient.CheckRedirect = func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }
+	resp, err := safeClient.Do(req)
+	if err != nil {
+		// Do not log the error: it may contain the secret webhook URL.
+		log.Print("Discord visit notification request failed")
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		log.Printf("Discord visit webhook returned HTTP %d", resp.StatusCode)
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func validDiscordWebhookPath(path string) bool {
+	const prefix = "/api/webhooks/"
+	if !strings.HasPrefix(path, prefix) {
+		return false
+	}
+	parts := strings.Split(strings.TrimPrefix(path, prefix), "/")
+	return len(parts) == 2 && parts[0] != "" && parts[1] != ""
 }
 
 func (a *app) requireDB(w http.ResponseWriter) bool {
