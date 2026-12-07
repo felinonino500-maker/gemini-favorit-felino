@@ -221,3 +221,20 @@ $('checkGeminiBtn').addEventListener('click', () => loadGeminiModels(true));
 initSettings();
 loadTables();
 loadGeminiModels(false);
+
+const appShell = document.querySelector('.app-shell');
+const menuToggle = $('menuToggle');
+const menuBackdrop = $('menuBackdrop');
+function setMobileMenu(open) {
+  appShell.classList.toggle('nav-open', open);
+  document.body.classList.toggle('menu-open', open);
+  menuToggle.setAttribute('aria-expanded', String(open));
+  menuToggle.setAttribute('aria-label', open ? 'Tutup menu' : 'Buka menu');
+}
+menuToggle.addEventListener('click', () => setMobileMenu(menuToggle.getAttribute('aria-expanded') !== 'true'));
+menuBackdrop.addEventListener('click', () => setMobileMenu(false));
+document.querySelectorAll('#sidebar nav a').forEach(link => link.addEventListener('click', () => setMobileMenu(false)));
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && menuToggle.getAttribute('aria-expanded') === 'true') setMobileMenu(false);
+});
+window.addEventListener('resize', () => { if (window.innerWidth > 820) setMobileMenu(false); });

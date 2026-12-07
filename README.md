@@ -2,9 +2,11 @@
 
 Dashboard Go berbahasa Indonesia untuk membaca skema dan baris tabel dari PostgreSQL Neon, lalu mengajukan pertanyaan ke Gemini berdasarkan contoh baris terpilih.
 
+Pada layar kecil, navigasi tersedia lewat tombol hamburger yang membuka sidebar geser; tutup dengan backdrop, tautan menu, tombol hamburger, atau Escape.
+
 ## Pengaturan Gemini
 
-Di panel **Pengaturan Gemini**, masukkan API key untuk menyimpannya di `localStorage` browser ini, lalu pilih model. Tombol **Cek koneksi** memverifikasi akses Gemini sekaligus memuat daftar model yang mendukung `generateContent`; **↻ Model** dapat dipakai untuk memuat ulang daftar tersebut. Pemeriksaan hanya meminta daftar model, bukan membuat teks. Jika key lokal tersedia, browser memeriksa Gemini langsung memakai key tersebut. Jika tidak, backend memeriksa menggunakan `GEMINI_API_KEY` server tanpa mengekspos key itu ke browser. Pilihan model disimpan di `localStorage`. Penyimpanan browser tidak terenkripsi; siapa pun atau ekstensi yang mengakses profil browser dapat membaca key tersebut. Saat bertanya, hingga 25 baris contoh data yang dipilih dikirim ke Google.
+Di panel **Pengaturan Gemini**, masukkan API key untuk menyimpannya di `localStorage` browser ini; tautan **Ambil Gemini API key** membuka Google AI Studio. Lalu pilih model. Tombol **Cek koneksi** memverifikasi akses Gemini sekaligus memuat daftar model yang mendukung `generateContent`; **↻ Model** dapat dipakai untuk memuat ulang daftar tersebut. Pemeriksaan hanya meminta daftar model, bukan membuat teks. Jika key lokal tersedia, browser memeriksa Gemini langsung memakai key tersebut. Jika tidak, backend memeriksa menggunakan `GEMINI_API_KEY` server tanpa mengekspos key itu ke browser. Pilihan model disimpan di `localStorage`. Penyimpanan browser tidak terenkripsi; siapa pun atau ekstensi yang mengakses profil browser dapat membaca key tersebut. Saat bertanya, hingga 25 baris contoh data yang dipilih dikirim ke Google.
 
 ## Menjalankan lokal
 
